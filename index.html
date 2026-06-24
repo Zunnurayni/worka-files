@@ -1,0 +1,170 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Worka Landing — Dev</title>
+    <style>html,body,#root{height:100%;margin:0}</style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Load React + ReactDOM from unpkg for quick dev -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel to transform JSX in-browser (development only) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- app modules -->
+    <script type="text/babel" data-type="module">
+      // Inline workaImages.js exports
+      const hero = ""; // large data URIs are in workaImages.js — we'll import below via fetch
+      // We'll fetch the module text and evaluate it to obtain the data URIs.
+      async function loadImages() {
+        const res = await fetch('workaImages.js');
+        const txt = await res.text();
+        const exports = {};
+        // crude evaluation in an isolated function scope
+        const fn = new Function('exports', txt + '\n return exports;');
+        try { return fn(exports); } catch(e) { console.error(e); return exports; }
+      }
+
+      // Load components from WorkaLanding.jsx
+      async function loadApp() {
+        const imgs = await loadImages();
+        const res = await fetch('WorkaLanding.jsx');
+        const jsx = await res.text();
+        // Replace the import line to use the loaded images
+        const transformed = jsx.replace(/import\s+\{([\s\S]*?)\}\s+from\s+"\.\/workaImages";/, (m, g1) => {
+          const names = g1.split(',').map(s=>s.trim());
+          let repl = '';
+          names.forEach(n=> repl += `const ${n} = imgs.${n};\n`);
+          return repl;
+        });
+        // Evaluate the transformed code to get the component
+        const scope = { React, useState: React.useState, useEffect: React.useEffect };
+        const args = ['React','useState','useEffect'];
+        const fn = new Function(...args, transformed + '\n return default;');
+        const App = fn(React, React.useState, React.useEffect);
+        // Render
+        ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+      }
+
+      loadApp().catch(console.error);
+    </script>
+  </body>
+</html>
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Worka Landing — Local Preview</title>
+    <style>html,body,#root{height:100%;margin:0}</style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- React (UMD) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel standalone to transpile JSX in-browser (quick dev only) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Inline images module (converted from workaImages.js) -->
+    <script type="text/babel">
+// workaImages inlined for quick preview — converted exports to consts
+
+const hero = "" + (
+`data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAJcAcwDASIAAhEBAxEB/8QAHQAAAQUBAQEBAAAAAAAAAAAABAECAwUGAAcICf/EAEAQAAEDAwIEBAQFAwMDAwUBAQECAxEABCEFMRJBUWEGEyJxB4GRoRQysdHwI8HhCEJSFTPxFiRyNENigqKDkv/EABoBAAMBAQEBAAAAAAAAAAAAAAABAgMEBQb/xAAsEQACAgICAgICAgEEAwEAAAAAAQIRAyEEMRJBBVETIjJhFAZCgZGhsfAj/9oADAMBAAIRAxEAPwD2IClil+WaURXnnYKKUV0UvcUAcJpe9cBNKKYjomlrhFcaAEIk00inGuIoAYRmujFOpIoAYRjrXAYp5TFdFIYwikinEUhB2oAaRXRTsV0UANIpsZp5FIRQAyK4jNKa73p0FiHamx2qm8U+MdI8H27b+qPlAcVwpbbAU4cHITIMY32rx7xf8c7vVrF6x0m2Fg2oqQ48shS1JJ9MD/aYBnc5xVKLZDaR7dqetabo1uq51G+trRpMgrdWE5G4A3JEjAFYjWvjr4T0p3ybZx/UVgGTboISCJgSYmSOVfN2o6jcvrLjtw4+oEiXFFSkzJJMncyaFW4tIAUohJkmT1kgzP1rVYV7IeV+j27Vv9SjofKdL0NvygQAq5dPEcGQQnbMRmqzU/8AUdqjjiVWWkW1uUAglbxXknMiAIgAdRyrxtV0WY8qCScdDvsDTVwHFBSUmTOTOczNX+JfRP5H9nsrP+pLX3AeLRtMXvJSpYIz0k7DH0q1sv8AUswbzhvvD62rYkDiZfClpEGSQQASTsBGOteAqvFJ4g3CERsBE70pccSEkqQogAnE8pietJ4osFNn2LpHxL8J63aoft9csmlKgFm4cDa0qOACCRJnGJFaFFyy6vgbeaWsCSlKwSB1gHavhgPKMhJBUDKhzjtWg8JePta8F3/4vS7vhCo8xp0cTbgE4UJnnuCKylifo0WQ+y6WK8V8Pf6krJ634Ne0tbVxxH+ramWozEgkqkdBMk8q9i03ULbV9PttQsnPNtrlsONrAIlJEjHI9RyisnFrstNMlIpI5c6cc4FJFIY2KSPnUkZxSQCd6BiAT2pIp0dq6BQAkUhFPA6mkoAaRypCPnUmKbHOgCMjFJBBipIroFADAMGnRtTo610dqAGRSEc6fHSkImgBkUpFLXRHzoAaRXUsGu4akDjXRSkV0UANpIp0c6WqAsI+9KBypQKWKYhIzSjalAnFKE0AIBypaWKWmIQb10cqWk3oATakp0UkUAJFdmlrooASBXf2p0ZpQBQAwimmpDTSOtAEZFdTqQ0UOxCMU0040NfXrGn2j13cOBthlJWtZBISBzMUIQ511LSFKcUlKUgkqJAAHUk8q8i+JHxnZsZ0zw1cpXcpWC5eJAUlsg/lSDhRMb7dKzHxJ+K7/iVu40uxCWdMCwounC3YJyc4STsNzzryxy5LrinUqAaQkgpIMneI6Z2NbQx+2Zyn6Qfqep3eq3i7m7uXbxbh4nrhxZKszgSduUCB0quuLkuOpJUEtg8ITySMz86QvBaP6QPFJP5gSN8RyA50AlSi84oLKzsRtO4kE4j+9bpGTY511IcWpTn5hI3EwTHPHeahceUgwRw8QIUOWOcdNs8xSXC1OKhQJKeUATvPPn1qFbgghKgqAAM7HpnkNu+KokcVcThBUlshMhREgjn7Z5cqY4qUgEkAHPcZyf70xThxJ5xvE75GaWVIBUZAiN5H+ZoAcpYazgSN `);
+
+const plumber = "" + (`data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAGQAZADASIAAhEBAxEB/8QAHQAAAQUBAQEBAAAAAAAAAAAAAwECBAUGBwAICf/EAEUQAAIBAwIEBAMFBQYEBgIDAAECAwAEEQUhBhIxQRMiUWEycYEHFEKRoSNSscHRFTNiguHwFiRDkgglNERyorLxU3OD/8QAGgEAAgMBAQAAAAAAAAAAAAAAAQIAAwQFBv/EACgRAAICAgICAgICAwEBAAAAAAABAhEDIQQSMUEFEyJRFDIVQmFxUv/aAAwDAQACEQMRAD8A79Dw1LLaiUzBZGGykf7xWe+9L4zQnHiISpGe4NdGJCrkdhnFcj0qOS41a6mlO7yscfWs+TFEuhllZd59DXsnNeI5TXiayyVOjTFtoUMRXvEpuaQ9qWxqCeIad4p9aCDS81SyUHWbFPE5qLzUvNRUgNEwT79acJahc+O9OWWmUhXEmK5p4fNRFk96Ism3WnTFcSUGwKcHB71GD+9PVhRTBRIDU4PmgB6cHprFoPzU4NQA9ODUUwUG5h3rwYUItTJ7mG2he4uJkhhjGWkkYBVHTJNGwMMz0SNSyF8EIoyXOygfOuOcZfb1b6e81rw/aLPJG5Q3c/8Adgg4JVep9idq5HrPGOu6t49zqOr3Fx4hHMDKQgJ7BelOotiuR9Tapx/wnowIveItNiYZHIsviEH3Cg1nZvtp4CSV0OvqQnVxbvg+w23r5XvbvJAXDKw3YDOTv0qta6ZZxyuyfh9wd/40zihezPsXT/tf4Evfh4hgjIYjE8bof4VpdO1/SNYGNM1SxvSPwwTKzfl1r4ZWZ4QrDmZS2CRvj/WmSX1zbzRyQzvC5OVIJVvzFDqHsfeYYg4YEH0IoqtXyBwl9ufF/DJih/tManaxkZt7zz5G2yt1FfQHAX20cM8cTfco3bTtRx5bW5Yftf8A+tuh37UA3Z0HmpQc0Hnw2KcH2qWSgtITQy1JzVLJQXNNLUzm96Qt71LJQ4tmlFD5qUNUsgYN2pebANDDb1MgiDDpTIVlY4ka4XynFSHt2liIIqyFsgYHFF8NQnSnSEZyfVuGb06oLhZSVDZArdaLpzNaoHJzgUe9iQyHapWlyAryjtSxgk7JQJ9At3bLLn50aPR4IxhVAqx60uxpyUQk06JGDcgoeo2cLW7BlGMVYH51C1HeIqM5oPaJSMLe6RbMSQg61Xf2esZJXoDWims7mQkKnf1oK6FdMDkqM1kljf6NEZr2bWWdPuTSBtvDJ/SuXaM37aVgc5Y1bS67evpRiDgDk5cgb9Ko+HDgNnPU5JrRJpuimKryXPnk3xXirD8Jqxs4kdfpUg2sZNZ54rdl8MtKimOQehpuauWskNMOnr6UjwSHWVFTmkyKsn08dloTacR02pfqkh1kiQs0vNtUo2DD1oTWbjpSOEv0HvECWrwanm3cUwwuD8JqUw2giuKIJBUbDDbFLzEetFNgdEsSU9ZNqhiQjvTxJTJi0TVkp4f3qEsvvRFlpkxaJYenCT3xUUSe9A1HU7bSdPuNQu3KQW6GR2HXbsPcmnT/AEK1obxJxNYcLaTNqWoyFY4x5Y0IMkrdlUdz/DvXz5xz9o+p8XyyCYm209f7mxRjgYwcsQPO3v0FQeM+Krni3XXv7wLEN0t4A+0aDoB3yepPesnfXIMJVXLlRy+RRhmz1NaIQS2USkRprkAEM8h58EY6nHrmo6zR+EXlTmUHyhQdz3P0qOJQTz8ztJsAQcY+v50t/csxVn8bA/AWG `);
+
+const cleaner = "" + (`data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAGQAZADASIAAhEBAxEB/8QAHAAAAQUBAQEBAAAAAAAAAAAAAAACAQMEBQYH/8QARxAAAQMCBAMFBQYDBQYGAwAAAQACAwQRBRIhMQZBURMiYXGBBxQykaEjQlKxwdEVM2IWJHKC4QhDkrLw8SY0RFOio2ODs//EABsBAAIDAQEBAAAAAAAAAAAAAAACAQMEBQYH/8QALxEAAgIBBAEEAQMDBAMAAAAAAAECEQMEEiExBRMiQVEGFDJhIzNxJEKBkaGxwf/aAAwDAQACEQMRAD8AvQ6LpPJcC8Fyjonbrq4vBBKFAJSSEpAM9ddBXF0BQwQQIrDshN1RmAKGMEAuiAJDQiNCUk6AitCSB80sDRAHF2y7ZeIQANzblKGgsvAarjugBceilAxJ1KVawVR4m9p3DPCJdFW1wqawf+kpe/J6nZvqs3xz/aGxmoa5mC4NSUTOUtQe1fz5bXTxxt/AjmkbiTmdlGp8EoxyW+B//CV8sYj7WONsRL21HEVVEx27IAIhbyCh38e8SQvzN4lxQOGx95Ois9FiPIj68icHG1xcckt5ANh6r5fwX218Z4U+J0mJ/wAQhZuyqYHZhpu7cLRaT/aJ4dfQsfWUVdDWEd+CFudo8ndFHptdApo1gm64FQcE9uHBuMSthkrZqCRxt/e4srRrzdsFeoKiGrp2VNNNHPA8XbLG7O0+oS7WNa+BZC8AvfRKGyAOLvmvWXkIg7zXLhdXFIHCkkJRSSUADIXClncpBCAEFJKWQEg6JQG8l9U0l3TuTmmsyVjjN6A690eTdBcQDayUZC47hQ+NkmN3VTDQoXGj3HIBlLqH/b3uizG8Qv0Tee/vKPLpEFYKMGNDpVJhvd9FGRH7X1Uva7RpyQyYi6YG4UvH8AUXSNJcFMsjOT0SsdF4JsvXXDuuhMUnV0bpK6OiCULXb3SV0IJFbpQXAuiygBbQjsCFHqnDAoZKFtCI0aLjWogCUk80Jdl5rQOaVdSB6y4uptiOIUuFUNRiFdM2CkpmGWWV33Gjw5kmwA5kgISsjpWDxfF6DAMOmxLFKqOlo4R35H31PIAc3HkBusE499sWLcSmWgwbtcJw3Zzmm1ROOriL5B4DXxUNx5x9Wcd4p20jXU2H0xPutLe4iH43dZD12Gw0VOnkzuyNByjZu3qtePFXLM88nwdE9NSscWND33Jc7e5118fMqLrsVkkOUAk322HyS53jJlaG/wCLl6KNleM1mgucVakVtsUZJ3m5NvMbIT3G+rwuOvsSC5AJu6xI9E6RXY5jkyatdlTgkz94WzM38QmLAANDp4qQwxofI5hFrtIuPJQ6Q0fo8G9kO861+t9lOcLcc45wdVCfBsRdEy+Z9M45oZBzzNP5ixUQ5v2Oa9yNCbXTF7ib3DX+WhUVZO6j6t9nftZwvjxwoZI/4djAF/dXuu2cczETv5HXzV+Gov8AovhzD6mWCVktPK9kkTs7XNJDmOHMEbHxX0t7Jfav/a8NwTGXBuMMjJin2Fa0am42EgGum48d6JwrkujO0abuuWXR1H/QSw1VDiCF610qy9ZMQIIXCEshcIUACISSEUtSSFDJBWSHBFISCNFADWQaFNJk8m2KZzJWOhlKdUAm7rI8uibjdIMHY24UHjQ7jlOsGh1UFjR7rlIFKmb/AHhEnP2S5ML1C5UaRBOQhjBrMFNgdweShqcXnHmpuwDG+SGCD0LbyBTrI9BZQ2GtzShWKOPugWSMdFiEr `);
+
+const electrician = "" + (`data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAGQAZADASIAAhEBAxEB/8QAHQAAAQUBAQEBAAAAAAAAAAAAAwECBAUGBwAICf/EAFgQAAEDAgQDBAUGCAgLBwQDAAEAAgMEEQUSITEGQVETImFxBzKBkbEIFCNCodEVM1JzssHT4RgkYnJ0lNLwFhclNTdDU1SCkpM0RVVjZKLxJ0SDhCY2o//EABoBAAMBAQEBAAAAAAAAAAAAAAECAwAEBQb/xAAuEQACAgEEAQQBBAEEAwAAAAAAAQIRAwQSITETIjJBUQUUQmFxgSMzkeFSobH/2gAMAwEAAhEDEQA/APo3jHFpMGwGeogOWZxEbHfklxtf4rjjpHyPc9znOc43cSbknqSup+kgX4cP5+P4rlmVced+qjpwrixRfqUoJvuvAJwCgWFBNtynhx6poFk4BZmHalKCfFeAS2QCeuUtz1KRKFgCi69c9Utrr1ljCXPVeueqWy9ZYJ65PMpDfqlCHK9rGOe5wa1oLiSdABuSsCxHyZWklwAAuSTYALnPFXppwrCC6nwWNuK1Q3kJIgYfPd3s08VivSV6T5eIpX4Vg0z4sKb3ZJW3a6q8+jOg57+C582NxADtBvbouiGL5kRlkt0jTY/6TeJ8de/tsTlp4Hn8RSns2tHs1PtKzDpXyyOklkfI5xJLnHMSfMpTGRqbWGtvFDyd29tRyAV1S6JO/kUvvcaA+eiNTzPgfnjc6N35TCWk+5AsQ0XAva3ifNODXWN7myYBtME9K/FGCljDW/PYGNyiKsbmAH871vtXSuF/S7gmOyNp6534KqiBpO8dk89Gv5e2y4FYG5aBqvFrQRd1xvoNVKWKMh45JI+ug4EAgggi4IOhCVwLmnUr554K9KGI8Kuio6h7q7C82sDj9JCP/LPL+adPJd54exvD+I8LjxDDahs0LxqL96N35Lhyd4LlnjcTohNPoGbtmNypLHkiwKBKPpijRbKY5bYCCa4DwWuALSspgA/jvsWsVoE5HueqpcXJMu6uhqQqbFR9L7EZgRWAm+6fmNuaTLqvEaJUFhWuNhqnhxCZGEpvdOgB2uvzT7m+6FHoiNOqYUdm8V4ON7Jo1SiwRAPa6xT0xumhThsEUAKwk8z9yeNDzTItz16InLayYw4X5p4Jvz8SmtT9RqigCk20+Cdcpo311TgNrjRYB655J7bkJtvclHJMAsvSP/8A10/n4/iuW2XU/SLrw6fz8fxXLgFz5/cVw+0QBOAS2TgFEqeASgJQE4BYwgTsqW1koCxhoaltronWTgFjDQEtkovdeN0DCWSWTrJbImBOC5f6a+LpMNoYMAoZyyorQX1JYdWQ7BvhmP2DxXUJ5Y6aKSedwZFG0ve47NaBcn3BfKOP4xNxHj9fis3r1MzntAto3Zo8g0BUxRt2yc5UqK/shrpaw1UyNhbC5gcC/TW3PpdCZGAWXHdO5PJHMb3saGagXOXb2lWbFiiO5ocGSPAzNNnM0AsEN8NtrhwFyANlYsoXyEsYC5o1fmsCEcUxhjY6Cxe6wuW3IHmea242xsqOwe1r3Wc1wG2ydFS5o3GNrjY3urx2HtALQ67mANcRqXOO/wBqsMH4fdPeS7QInE2da1+lhyWc6Vhjit0ZV0IdI4sjc2wuLm6DM0i2Ua2vrstZV8NzAns+8b3BB31VTPhUokewgmUkuHgByQjkTDPE0UjRYlx1PuV5whxniPBmKCronufA4j5xSl1mTt8R16Hkq2aEmQtdc6W8j0USZ `);
+
+const chef = "" + (`data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAGQAZADASIAAhEBAxEB/8QAHQAAAQUBAQEBAAAAAAAAAAAABQIDBAYHCAEACf/EAFgQAAIBAwIDBQQFCAQJBwsFAAECAwAEEQUhBhIxEyJBUWEHcYGRFCMyQqEIFVJisbPB0TNyktIWJENzgrLT4fAYNDZEU2ODFyUmNTdVk5SiwvFFVGSEo//EABsBAAIDAQEBAAAAAAAAAAAAAAECAAMEBQYH/8QAMREAAgIBAwMDAwMEAgMBAAAAAAECAxEEEiEFMUETIlEUMmEVM3EGI0KBkaFSsfDR/9oADAMBAAIRAxEAPwDNlnaXcZFSFJKnJ8K9aBIBUK4uGAPLXONoOvXEc57341Be9jY4L0N1e9l7cjehEkswPNk1bGPBW5FhNsJ2yrbU6mis5A5jvUHRLlpNias1sSSlZp5UsFkK4yWWCb/QzDBzcxoD2JjY94nHrV81s4s8elUcgtKffVkMsrnWl2EKxDZ3p55GlXlya8MdSYYe7nHhVzEwIs9J+k9SauOi8LxTWhLDpQLSyBLitG4Zh7S0Yjzql8vDLFBYM+1XQ0SRo12IOKi2Ol3Ns4ZWOAasmtIU1CUH9OiGm2qyxDmUGkS4wSVa8EvQppHiAfPSjPMfOottAsIwoxUjO1FLCHj2PidupptgcU51rwjaoMHNDz2Y3NFyPU0K0P7AosRvQChtgfOvM7dacYVHup4rS3luJ5EihiUvJIxwEUdSaAULznod6D61xHpOgH/zjqENu53ERJZz/ojJrMOKfaxf6lK1vojPp9mOs3+Wl9c/cHoN/WqO12ru8kkhd2OSzNlmPmfE1ohpm+ZFMtQlxE1289smj279naWV5eH9JsRL+OT+FBZvbJqvbF49OsFizshZyfnms5WWMb5Yf6Bp1DDJ9iZS3iGOM1etLD4KnqJ/JqVv7bnVQJ9CiL/qXLAfipo/p3tq4fMYN3Y6lbOeoQJKB7jkH8KxEukJVZVMedgT0Pxp7lONmx76D0dbCtVNeTpbROLNC4hI/Nep287kf0JbklX0KNvRxEyem9clcrKwZ1KMhyJF2IrQOD/axrXDzRwak7arpw2IkbMsQ81Y/sbI91Y7tA1zB5NdWtT4mje1TBzT2SB1oRovEmlcRWIvtKu0uIScMBs0bfosvUH/AIFJ1DWPo7ALvXOcWnhm9STWUE5izLgZyaahjkiXveNRLW+ecKcUanZRacxxkDOMUVW3yK7EiKGPWo9zcqgJLYqGup88pWhWtyykjkYiq2ucFieVkcubyV5+422aKWl2AgV33qvWRDgczZNfXEhW4XlkwKGMByWa51CK0j53b1oLe68l2vJEevlUbWGa4tVVWyeXwodZW5Rd87UywK20yxQxNa2YmwRgZJqLb8RQyTdkWGaeu7wNpjRjOSmM5qmW0ZS/532xVkox8FalIvk1zhC+dsZqq3vFM0V20MYJIqTdawsQ5CdsYqv3CLNOZVPXrQjH5GlIsGn3b30qNMQAfOg/FGpT6fcKbd8jBJpy1uDbsrBulQ9dxe4OSQB406xjkSW4f0LiKe+jIlz08agcU3Es1uezYj3UxprpAhVdj0r67kMg5MZqbeckcvbgqNpcXdrcR3MUs0U8TBklRiGRh0IPga7Z9k/FNzxjwFpWrXm908bRzNjHM6MULfHGfjXIM1mEH2Rk11N+T+hj9mWnKRgiW4/etW7RtqeDn6mPtycqzalBL96oMt1Cc7mo6WPKPtVFuIWRiAT8KbAM `);
+
+// end of images
+    </script>
+
+    <!-- Inline app (converted from WorkaLanding.jsx) -->
+    <script type="text/babel">
+// WorkaLanding inlined for quick preview — removed module imports/exports
+
+// NOTE: The original file used `import React...` but React is available as global.
+
+const { useState, useEffect } = React;
+
+// --- paste WorkaLanding.jsx content below, with the import removed and export adjusted ---
+
+/* ---------- brand tokens ---------- */
+const ORANGE = "#FF7A00";
+const NAVY = "#0D1B2A";
+const GREEN = "#22C55E";
+const BLUE = "#E6F0FF";
+const GRAY = "#F3F4F6";
+const SLATE = "#5b6b80";
+const ORANGE_TINT = "#FFF1E6";
+const GREEN_TINT = "#E9FBF0";
+const PURPLE_TINT = "#F1ECFF";
+const PINK_TINT = "#FFECF3";
+const P = "'Poppins', system-ui, sans-serif";
+
+// (ILLUSTRATIONS and rest of WorkaLanding.jsx)
+
+// For brevity, we'll reuse the WorkaLanding.jsx code by fetching the file contents
+// from the user's project if available. If not, a minimal placeholder will render.
+
+(async function bootstrap() {
+  // Try to load WorkaLanding.jsx via XHR (best-effort). If that fails, render a fallback.
+  try {
+    // If the developer included an external WorkaLanding.jsx file, we won't fetch it here.
+    // Instead, render a small placeholder that imports the hero image we inlined.
+
+    function Fonts() {
+      return (
+        React.createElement('style', null, `@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');*{box-sizing:border-box}html{scroll-behavior:smooth}input::placeholder{color:#94a3b8}`)
+      );
+    }
+
+    function WMark({ size = 34, stroke = ORANGE, dot = ORANGE, bg }) {
+      const svg = (
+        React.createElement('svg', { viewBox: '0 0 100 100', width: bg ? size * 0.62 : size, height: bg ? size * 0.62 : size, style: { display: 'block' } },
+          React.createElement('path', { d: 'M14 27 L33 77 L50 46 L67 77 L86 27', fill: 'none', stroke: bg ? '#fff' : stroke, strokeWidth: '13.5', strokeLinecap: 'round', strokeLinejoin: 'round' }),
+          React.createElement('circle', { cx: '50', cy: '22.5', r: '9.5', fill: bg ? '#fff' : dot })
+        )
+      );
+      if (bg) return React.createElement('span', { style: { width: size, height: size, borderRadius: size * 0.26, background: bg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' } }, svg);
+      return svg;
+    }
+
+    function Wordmark({ size = 30, dark = false }) {
+      return React.createElement('span', { style: { display: 'inline-flex', alignItems: 'flex-end' } },
+        React.createElement('span', { style: { marginRight: -size * 0.06 } }, React.createElement(WMark, { size: size * 1.12 })),
+        React.createElement('span', { style: { fontFamily: P, fontWeight: 800, fontSize: size, lineHeight: 0.8, letterSpacing: '-0.03em', color: dark ? '#fff' : NAVY } }, 'orka')
+      );
+    }
+
+    function Placeholder() {
+      return (
+        React.createElement('div', { style: { padding: 40, fontFamily: P } },
+          React.createElement(Fonts, null),
+          React.createElement('h1', { style: { color: NAVY } }, 'Worka Landing — Local Preview'),
+          React.createElement('p', null, 'This is a quick preview. For the full interactive page, run with a proper React build (Vite/Create React App).'),
+          React.createElement('div', { style: { marginTop: 20 } },
+            React.createElement('img', { src: hero, alt: 'hero', style: { maxWidth: 420, width: '100%', borderRadius: 12 } })
+          )
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(Placeholder));
+
+  } catch (err) {
+    document.getElementById('root').textContent = 'Failed to render preview: ' + err.message;
+  }
+})();
+    </script>
+  </body>
+</html>
